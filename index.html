@@ -11,6 +11,7 @@
       --text: #1e293b;
       --muted: #64748b;
       --accent: #2563eb;
+    --accent-soft: #eff6ff;
       --border: #e2e8f0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -38,6 +39,7 @@
       display: flex;
       flex-direction: column;
       gap: 20px;
+      min-height: 0;
     }
     .card {
       background: var(--card);
@@ -62,32 +64,70 @@
       font-size: 0.8rem;
       text-decoration: none;
       color: var(--accent);
-      background: #eff6ff;
+      background: var(--accent-soft);
       padding: 4px 10px;
       border-radius: 6px;
       font-weight: 600;
     }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      border-radius: 8px;
+    
+    ul { list-style: none; overflow-y: auto; flex: 1; }
+
+    .event-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 0;
+        border-bottom: 1px solid #f1f5f9;
     }
-    ul { list-style: none; overflow-y: auto; }
-    li {
-      padding: 8px 0;
-      border-bottom: 1px solid #f1f5f9;
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.95rem;
+
+    .event-item:last-child { border-bottom: none; }
+    .date-badge {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-radius: 8px;
+        padding: 6px 10px;
+        text-align: center;
+        min-width: 58px;
+        font-weight: 700;
+        line-height: 1.2;
     }
-    li:last-child { border-bottom: none; }
-    .day { font-weight: 600; color: var(--accent); width: 100px; }
+    .date-badge span {
+        display: block;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+     .event-details {
+        display: flex;
+        flex-direction: column;
+    }
+    .event-title {
+        font-weight: 600;
+        font-size: 0.98rem;
+    }
+    .event-time {
+        font-size: 0.82rem;
+        color: var(--muted);
+    }
+    .simple-item{
+        padding: 9px 0;
+        border-bottom: 1px solid #f1f5f9;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.95rem;
+    }
+    .simple-item:last-child { border-bottom: none; }
+    .day { font-weight: 600; color: var(--accent); width: 95px; }
+    .meal-name { text-align: right; }
     .done { text-decoration: line-through; color: var(--muted); }
+    .status-msg { color: var(--muted); font-size: 0.9rem;padding: 8px 0; }
+
     @media (max-width: 850px) {
       .grid { grid-template-columns: 1fr; height: auto; }
       iframe { height: 450px; }
     }
+
   </style>
 </head>
 <body>
@@ -104,7 +144,7 @@
         <h2>📅 Schedule</h2>
         <a class="edit-btn" href="https://calendar.google.com" target="_blank">Open Calendar ↗</a>
       </div>
-      <iframe id="calendar-frame" src=""></iframe>
+      <ul id="calendar-list"><li class="status-msg">Loading schedule...</li></ul>
     </div>
 
     <!-- Right Column: Meals & To-Do -->
@@ -114,7 +154,7 @@
           <h2>🍽️ Meals This Week</h2>
           <a class="edit-btn" id="sheet-link-1" href="#" target="_blank">Edit Sheet ↗</a>
         </div>
-        <ul id="meals-list"><li>Loading meals...</li></ul>
+        <ul id="meals-list"><li class="status-msg">Loading meals...</li></ul>
       </div>
 
       <div class="card" style="flex: 1;">
@@ -122,7 +162,7 @@
           <h2>✅ To-Do List</h2>
           <a class="edit-btn" id="sheet-link-2" href="#" target="_blank">Edit Sheet ↗</a>
         </div>
-        <ul id="todo-list"><li>Loading tasks...</li></ul>
+        <ul id="todo-list"><li class="status-msg">Loading tasks...</li></ul>
       </div>
     </div>
   </div>
@@ -130,14 +170,11 @@
   <script>
     // ================= CONFIGURATION =================
     const CONFIG = {
-      CALENDAR_EMBED_URL: "https://calendar.google.com/calendar/embed?src=joe%40cardiffeastscouts.org.uk&ctz=Europe%2FLondon",
-      MEALS_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRuZ3vfGXRH4MyeigHbCX3oD44oCM9Nxg-HVpWTj0na--tp17apvGrxyN5pg6mwT2pDhE8tdX-WbtNp/pub?gid=0&single=true&output=csv",
-      TODO_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRuZ3vfGXRH4MyeigHbCX3oD44oCM9Nxg-HVpWTj0na--tp17apvGrxyN5pg6mwT2pDhE8tdX-WbtNp/pub?gid=2064555196&single=true&output=csv",
-      EDITABLE_SHEET_URL: "https://docs.google.com/spreadsheets/d/1NmFzVkjwokyvLeBv9LITT8dE7TYHJ-FYYNBqbYHHQAY/edit?gid=0#gid=0"
+        APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzxQLJkawE9IXwisx5KqE2WPd3xaEIPwb9fJyZvJP39q4a3wyYRJ62QAIuepP_rFuHc/exec",
+        EDITABLE_SHEET_URL: "https://docs.google.com/spreadsheets/d/1NmFzVkjwokyvLeBv9LITT8dE7TYHJ-FYYNBqbYHHQAY/edit?gid=2064555196#gid=2064555196"
     };
     // =================================================
 
-    document.getElementById("calendar-frame").src = CONFIG.CALENDAR_EMBED_URL;
     document.getElementById("sheet-link-1").href = CONFIG.EDITABLE_SHEET_URL;
     document.getElementById("sheet-link-2").href = CONFIG.EDITABLE_SHEET_URL;
 
@@ -151,50 +188,89 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    // Simple CSV Parser (handles basic quoted strings)
-    function parseCSV(text) {
-      return text.trim().split("\n").slice(1).map(row => {
-        const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-        return cols.map(c => c.replace(/^"|"$/g, "").trim());
-      });
+    // Prevent XSS when rendering text from Calendar/Sheets
+    function escapeHTML(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    // Fetch Meals
-    async function loadMeals() {
-      try {
-        const res = await fetch(CONFIG.MEALS_CSV_URL);
-        const rows = parseCSV(await res.text());
-        const list = document.getElementById("meals-list");
-        list.innerHTML = rows.map(([day, meal]) => `
-          <li><span class="day">${day || ""}</span><span>${meal || "—"}</span></li>
-        `).join("");
-      } catch (e) {
-        document.getElementById("meals-list").innerHTML = "<li>Could not load meals.</li>";
-      }
-    }
+    function renderEvents(events) {
+        const list = document.getElementById("calendar-list");
+        if (!events || events.length === 0) {
+            list.innerHTML = "<li class='status-msg'>No upcoming events.</li>";
+            return;
+        }
 
-    // Fetch To-Dos
-    async function loadTodos() {
-      try {
-        const res = await fetch(CONFIG.TODO_CSV_URL);
-        const rows = parseCSV(await res.text());
-        const list = document.getElementById("todo-list");
-        list.innerHTML = rows.map(([task, done]) => {
-          const isDone = (done || "").toUpperCase() === "TRUE";
-          return `<li class="${isDone ? 'done' : ''}">${isDone ? '☑' : '☐'} ${task}</li>`;
+        list.innerHTML = events.map(ev => {
+            const start = new Date(ev.start);
+            const month = start.toLocaleDateString(undefined, { month: 'short' });
+            const day = start.getDate();
+            const weekday = start.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+            const timeText = ev.allDay
+                ? `${weekday} · All Day`
+                : `${weekday} · ${start.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+
+            const locationText = ev.location ? ` · ${escapeHTML(ev.location)}` : '';
+            return `
+                <li class="event-item">
+                    <div class="date-badge">
+                        ${day}<span>${month}</span>
+                    </div>
+                    <div class="event-details">
+                        <span class="event-title">${escapeHTML(ev.title)}</span>
+                        <span class="event-time">${timeText}${locationText}</span>
+                    </div>
+                </li>
+            `;
         }).join("");
-      } catch (e) {
-        document.getElementById("todo-list").innerHTML = "<li>Could not load tasks.</li>";
-      }
     }
 
-    // Initial load + auto-refresh every 5 minutes
-    function refreshAll() {
-      loadMeals();
-      loadTodos();
+    function renderMeals(meals){
+        const list = document.getElementById("meals-list");
+        if (!meals || meals.length === 0) {
+            list.innerHTML = "<li class='status-msg'>No meals planned yet.</li>";
+            return;
+        }
+
+        list.innerHTML = meals.map(item =>` 
+            <li class="simple-item">
+                <span class="day">${escapeHTML(item.day)}</span>
+                <span class="meal-name">${escapeHTML(item.meal)}</span>
+            </li>
+        `).join("");
     }
-    refreshAll();
-    setInterval(refreshAll, 5 * 60 * 1000);
+
+    function renderTodos(todos){
+        const list = document.getElementById("todo-list");
+        if (!todos || todos.length === 0) {
+            list.innerHTML = "<li class='status-msg'>All caught up!</li>";
+            return;
+        }
+
+        list.innerHTML = todos.map(item => `
+            <li class="simple-item ${item.done ? 'done' : ''}">
+                <span>${item.done ? '☑' : '☐'} ${escapeHTML(item.task)}</span>
+            </li>
+       `).join("");
+    }
+    
+    async function loadDashboard() {
+        try {
+            const res = await fetch(CONFIG.APPS_SCRIPT_URL);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            renderEvents(data.events);
+            renderMeals(data.meals);
+            renderTodos(data.todos);
+        } catch (error) {
+            console.error("Dashboard load error:", error);
+            document.getElementById("calendar-list").innerHTML = 
+                `<li class="status-msg">Could not connect to Google Apps Script.</li>`;
+        }
+    }
+    loadDashboard();
+    setInterval(loadDashboard, 5 * 60 * 1000);
   </script>
 </body>
 </html>

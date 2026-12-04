@@ -76,10 +76,30 @@
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 10px 0;
-        border-bottom: 1px solid #f1f5f9;
+        padding: 10px 10px 10px 12px;
+        margin-bottom: 8px;
+        border-radius: 8px;
+        background: #f8fafc;
+        border-left: 4px solid var(--event-color, var(--accent));
     }
 
+    .event-header-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .person-pill {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        padding: 2px 7px;
+        border-radius: 999px;
+        color: #ffffff;
+        background: var(--event-color, var(--accent));
+    }
     .event-item:last-child { border-bottom: none; }
     .date-badge {
         background: var(--accent-soft);
@@ -249,13 +269,18 @@
                 : `${weekday} · ${start.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 
             const locationText = ev.location ? ` · ${escapeHTML(ev.location)}` : '';
+            const color = /^#[0-9A-Fa-f]{6}$/.test(ev.color)? ev.color : "2563eb";
+
             return `
-                <li class="event-item">
-                    <div class="date-badge">
+                <li class="event-item" style="--event-color: ${color};">
+                    <div class="date-badge" style="color: ${color}; background: ${color}15;">
                         ${day}<span>${month}</span>
                     </div>
                     <div class="event-details">
-                        <span class="event-title">${escapeHTML(ev.title)}</span>
+                        <div class="event-header-row">
+                            <span class="person-pill">${escapeHTML(ev.person || "Family")}</span>
+                            <span class="event-title">${escapeHTML(ev.title)}</span>
+                        </div>
                         <span class="event-time">${timeText}${locationText}</span>
                     </div>
                 </li>

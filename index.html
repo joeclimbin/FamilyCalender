@@ -31,7 +31,7 @@
     .clock { font-size: 1.1rem; color: var(--muted); font-weight: 500; }
     .grid {
       display: grid;
-      grid-template-columns: 2fr 1fr;
+      grid-template-columns: 1.4fr 1fr;
       gap: 20px;
       height: calc(100vh - 90px);
     }
@@ -87,13 +87,14 @@
         border-radius: 8px;
         padding: 6px 10px;
         text-align: center;
-        min-width: 58px;
+        min-width: 56px;
         font-weight: 700;
+        font-size: 1.05rem;
         line-height: 1.2;
     }
     .date-badge span {
         display: block;
-        font-size: 0.72rem;
+        font-size: 0.7rem;
         text-transform: uppercase;
         color: var(--muted);
     }
@@ -103,29 +104,63 @@
     }
     .event-title {
         font-weight: 600;
-        font-size: 0.98rem;
+        font-size: 0.96rem;
     }
     .event-time {
         font-size: 0.82rem;
         color: var(--muted);
+        margin-top: 2px;
     }
     .simple-item{
-        padding: 9px 0;
+        padding: 9px 6px;
         border-bottom: 1px solid #f1f5f9;
         display: flex;
         justify-content: space-between;
+        align-items: center;
         gap: 12px;
         font-size: 0.95rem;
     }
     .simple-item:last-child { border-bottom: none; }
     .day { font-weight: 600; color: var(--accent); width: 95px; }
     .meal-name { text-align: right; }
-    .done { text-decoration: line-through; color: var(--muted); }
+
+    .todo-item { 
+        cursor: pointer;
+        border-radius: 6px;
+        user-select: none;
+        transition: background 0.15s ease;
+    }
+    .todo-item:hover { background: #f8fafc; }
+    .todo-item.saving {opacity: 0.6; }
+    .todo-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .check-box {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--accent);
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .done .check-box{ 
+        background: var(--accent);
+    }
+    .done .todo-text {
+        text-decoration: line-through;
+        color: var(--muted);
+    }
     .status-msg { color: var(--muted); font-size: 0.9rem;padding: 8px 0; }
 
     @media (max-width: 850px) {
       .grid { grid-template-columns: 1fr; height: auto; }
-      iframe { height: 450px; }
+      .card { max-height: 450px; }
     }
 
   </style>
@@ -144,7 +179,7 @@
         <h2>📅 Schedule</h2>
         <a class="edit-btn" href="https://calendar.google.com" target="_blank">Open Calendar ↗</a>
       </div>
-      <ul id="calendar-list"><li class="status-msg">Loading schedule...</li></ul>
+      <ul id="calendar-list"><li class="status-msg">Loading calendar...</li></ul>
     </div>
 
     <!-- Right Column: Meals & To-Do -->
@@ -174,6 +209,8 @@
         EDITABLE_SHEET_URL: "https://docs.google.com/spreadsheets/d/1NmFzVkjwokyvLeBv9LITT8dE7TYHJ-FYYNBqbYHHQAY/edit?gid=2064555196#gid=2064555196"
     };
     // =================================================
+
+    let currentTodos = [];
 
     document.getElementById("sheet-link-1").href = CONFIG.EDITABLE_SHEET_URL;
     document.getElementById("sheet-link-2").href = CONFIG.EDITABLE_SHEET_URL;
@@ -206,6 +243,7 @@
             const month = start.toLocaleDateString(undefined, { month: 'short' });
             const day = start.getDate();
             const weekday = start.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+            
             const timeText = ev.allDay
                 ? `${weekday} · All Day`
                 : `${weekday} · ${start.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
@@ -240,18 +278,53 @@
         `).join("");
     }
 
-    function renderTodos(todos){
+    function renderTodos(){
         const list = document.getElementById("todo-list");
-        if (!todos || todos.length === 0) {
+        if (!currentTodos || currentTodos.length === 0) {
             list.innerHTML = "<li class='status-msg'>All caught up!</li>";
             return;
         }
 
-        list.innerHTML = todos.map(item => `
-            <li class="simple-item ${item.done ? 'done' : ''}">
-                <span>${item.done ? '☑' : '☐'} ${escapeHTML(item.task)}</span>
+        list.innerHTML = currentTodos.map(item => `
+            <li class="simple-item todo-item ${item.done ? 'done' : ''}" onclick='toggleTodo($idx)'>
+                <div class="todo-left">
+                    <span class="check-box">${item.done ? "✔" : ""}</span>
+                    <span class="todo-text">${escapeHTML(item.task)}</span>
+                </div>
             </li>
        `).join("");
+    }
+
+    async function toggleTodo(index){
+        const item = currentTodos[index];
+        if (!item || item.saving) return;
+
+        const previousState = item.done;
+        item.done = !item.done;
+        item.saving = true;
+        renderTodos();
+
+        try {
+            const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                    action: "toggleTodo",
+                    row: item.row,
+                    done: item.done
+                })
+            });
+
+            const result = await res.json();
+            if (!result.ok) throw new Error(result.error || "Failed to update sheet");
+        } catch (err) {
+            console.error("Failed to sync to-do:", err);
+            item.done = previousState; // revert state on error
+            alert("Could not save change to Google Sheets. Please try again.");
+        } finally {
+            item.saving = false;
+            renderTodos();
+        }
     }
     
     async function loadDashboard() {
@@ -262,9 +335,10 @@
 
             renderEvents(data.events);
             renderMeals(data.meals);
-            renderTodos(data.todos);
-        } catch (error) {
-            console.error("Dashboard load error:", error);
+            currentTodos = data.todos || [];
+            renderTodos();
+        } catch (err) {
+            console.error("Dashboard load error:", err);
             document.getElementById("calendar-list").innerHTML = 
                 `<li class="status-msg">Could not connect to Google Apps Script.</li>`;
         }

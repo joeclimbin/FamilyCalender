@@ -269,16 +269,34 @@
                 : `${weekday} · ${start.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 
             const locationText = ev.location ? ` · ${escapeHTML(ev.location)}` : '';
-            const color = /^#[0-9A-Fa-f]{6}$/.test(ev.color)? ev.color : "2563eb";
+
+            const people = (ev.people && ev.people.length > 0)
+                ? ev.people
+                : [{ name: ev.person || "Teulu", color: ev.color || "#2563eb" }];
+            
+            const safePeople = people.map(p => ({ 
+                name: p.name,
+                color: /^#[0-9A-Fa-f]{6}$/.test(p.color)? p.color : "#2563eb"
+            }));
+
+            const primaryColor = safePeople[0].color;
+
+            const borderStyle = safePeople.length > 1
+                ? `border-left: 4px solid transparent; border-image: linear-gradient(to bottom, ${safePeople.map(p => p.color).join(, )}) 1;`
+                : `border-left: 4px solid ${primaryColor};`;
+
+            const pillsHTML = safePeople
+                .map(p => `<span class="person-pill" style="background: ${p.color}";>${escapeHTML(p.name)}</span>`)
+                .join("");
 
             return `
-                <li class="event-item" style="--event-color: ${color};">
-                    <div class="date-badge" style="color: ${color}; background: ${color}15;">
+                <li class="event-item" style="${borderStyle};">
+                    <div class="date-badge" style="color: ${primaryColor}; background: ${primaryColor}15;">
                         ${day}<span>${month}</span>
                     </div>
                     <div class="event-details">
                         <div class="event-header-row">
-                            <span class="person-pill">${escapeHTML(ev.person || "Family")}</span>
+                            ${pillsHTML}
                             <span class="event-title">${escapeHTML(ev.title)}</span>
                         </div>
                         <span class="event-time">${timeText}${locationText}</span>

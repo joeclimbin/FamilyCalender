@@ -282,7 +282,7 @@
             const primaryColor = safePeople[0].color;
 
             const borderStyle = safePeople.length > 1
-                ? `border-left: 4px solid transparent; border-image: linear-gradient(to bottom, ${safePeople.map(p => p.color).join(, )}) 1;`
+                ? `border-left: 4px solid transparent; border-image: linear-gradient(to bottom, ${safePeople.map(p => p.color).join(", ")}) 1;`
                 : `border-left: 4px solid ${primaryColor};`;
 
             const pillsHTML = safePeople
